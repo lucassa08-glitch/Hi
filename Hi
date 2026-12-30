@@ -8,7 +8,8 @@
 -- HIGHEST ROOM NUMBER DETECTION
 -- GLOBAL TELEPORT Y = 116 STUDS
 -- VIEW -> TYPE 1.5 -> TYPE 2
--- SPECTATE DRONE CAMERA
+-- SPECTATE DRONE CAMERA WITH ORBIT
+-- COMPACT DRONE HUD
 --========================================================
 
 --========================================================
@@ -36,10 +37,10 @@ local ROOM_REFRESH = 0.5
 local ROOM_FOLDER_NAME = "GeneratedRooms"
 
 local ZOOM_LEVELS = {
-    {Name = "CLOSE", Distance = 150},
-    {Name = "NEAR", Distance = 1000},
-    {Name = "MID", Distance = 10000},
-    {Name = "LONG", Distance = 100000}
+    {Name="CLOSE",Distance=150},
+    {Name="NEAR",Distance=1000},
+    {Name="MID",Distance=10000},
+    {Name="LONG",Distance=100000}
 }
 
 local CurrentZoomIndex = 4
@@ -218,11 +219,7 @@ local function GetColor(name)
 
     elseif color == "GREEN_CYAN" then
         local p = (math.sin(clock*4)+1)/2
-        return Color3.fromRGB(
-            0,
-            180+math.floor(p*75),
-            180+math.floor(p*75)
-        )
+        return Color3.fromRGB(0,180+math.floor(p*75),180+math.floor(p*75))
 
     elseif color == "BLINK_RED_BLUE" then
         return math.floor(clock*4)%2 == 0
@@ -365,7 +362,6 @@ local function GetCurrentRoom()
     end
 
     if not folder then
-        warn("[TRACKER V34] GeneratedRooms não encontrada!")
         return nil,nil,nil
     end
 
@@ -385,11 +381,6 @@ local function GetCurrentRoom()
                 highestCenter = center
             end
         end
-    end
-
-    if not highestRoom then
-        warn("[TRACKER V34] Nenhuma sala válida encontrada!")
-        return nil,nil,nil
     end
 
     return highestRoom,highestNumber,highestCenter
@@ -433,14 +424,10 @@ end
 --========================================================
 
 local oldGui = PlayerGui:FindFirstChild("EntityTrackerV34")
-if oldGui then
-    oldGui:Destroy()
-end
+if oldGui then oldGui:Destroy() end
 
 local oldV33 = PlayerGui:FindFirstChild("EntityTrackerV33")
-if oldV33 then
-    oldV33:Destroy()
-end
+if oldV33 then oldV33:Destroy() end
 
 --========================================================
 -- GUI UTILITIES
@@ -499,16 +486,14 @@ local function NewButton(parent,text,size)
 
     button.MouseEnter:Connect(function()
         TweenService:Create(
-            button,
-            TweenInfo.new(0.15),
+            button,TweenInfo.new(0.15),
             {BackgroundColor3=Color3.fromRGB(48,30,110)}
         ):Play()
     end)
 
     button.MouseLeave:Connect(function()
         TweenService:Create(
-            button,
-            TweenInfo.new(0.15),
+            button,TweenInfo.new(0.15),
             {BackgroundColor3=PANEL_LIGHT}
         ):Play()
     end)
@@ -579,15 +564,11 @@ Subtitle.Position = UDim2.fromOffset(18,29)
 Subtitle.Size = UDim2.fromOffset(250,15)
 Subtitle.TextXAlignment = Enum.TextXAlignment.Left
 
-local Minimize = NewButton(
-    Header,"—",UDim2.fromOffset(38,34)
-)
+local Minimize = NewButton(Header,"—",UDim2.fromOffset(38,34))
 Minimize.Position = UDim2.new(1,-48,0,8)
 Minimize.ZIndex = 20
 
-local LayoutButton = NewButton(
-    Header,"MOBILE",UDim2.fromOffset(48,34)
-)
+local LayoutButton = NewButton(Header,"MOBILE",UDim2.fromOffset(48,34))
 LayoutButton.Position = UDim2.new(1,-103,0,8)
 LayoutButton.ZIndex = 20
 
@@ -606,7 +587,7 @@ SetLayout(UserInputService.TouchEnabled and "MOBILE" or "PC")
 UpdateLayoutButton()
 
 --========================================================
--- DRAG SYSTEM
+-- DRAG MAIN WINDOW
 --========================================================
 
 local dragging = false
@@ -628,11 +609,8 @@ end)
 UserInputService.InputChanged:Connect(function(input)
     if not dragging then return end
 
-    local isMouse =
-        input.UserInputType == Enum.UserInputType.MouseMovement
-
-    local isTouch =
-        input.UserInputType == Enum.UserInputType.Touch
+    local isMouse = input.UserInputType == Enum.UserInputType.MouseMovement
+    local isTouch = input.UserInputType == Enum.UserInputType.Touch
 
     if dragInput
         and dragInput.UserInputType == Enum.UserInputType.Touch
@@ -656,7 +634,6 @@ end)
 UserInputService.InputEnded:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1
         or input.UserInputType == Enum.UserInputType.Touch then
-
         dragging = false
         dragInput = nil
     end
@@ -733,13 +710,7 @@ local function NewEntityAlert()
 
     TweenService:Create(
         RestoreButton,
-        TweenInfo.new(
-            0.25,
-            Enum.EasingStyle.Sine,
-            Enum.EasingDirection.InOut,
-            3,
-            true
-        ),
+        TweenInfo.new(0.25,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,3,true),
         {BackgroundColor3=Color3.fromRGB(150,0,0)}
     ):Play()
 
@@ -889,9 +860,6 @@ local function TeleportToCurrentRoom()
 
     local character = Player.Character
     if not character then return end
-
-    local root = character:FindFirstChild("HumanoidRootPart")
-    if not root then return end
 
     local destination = Vector3.new(
         CurrentRoomCenter.X,
@@ -1044,7 +1012,6 @@ YouDot.ZIndex = 8
 YouDot.Parent = RadarPanel
 
 Corner(YouDot,20)
-
 local YouStroke = Stroke(YouDot,CYAN,2)
 
 local YouText = NewLabel(
@@ -1079,9 +1046,7 @@ local function CreateMarker()
     frame.ZIndex = 4
     frame.Parent = RadarPanel
 
-    local name = NewLabel(
-        frame,"ENTITY",11,WHITE,Enum.Font.GothamBold
-    )
+    local name = NewLabel(frame,"ENTITY",11,WHITE,Enum.Font.GothamBold)
     name.Size = UDim2.fromOffset(90,18)
     name.Position = UDim2.fromOffset(-10,0)
     name.TextTruncate = Enum.TextTruncate.AtEnd
@@ -1096,7 +1061,6 @@ local function CreateMarker()
     dot.Parent = frame
 
     Corner(dot,20)
-
     local stroke = Stroke(dot,WHITE,1)
 
     local distance = NewLabel(frame,"0 studs",10,WHITE)
@@ -1134,8 +1098,7 @@ end
 local function CalculateRadarPosition(distance,youX,leftRange)
     local normalized = math.clamp(
         math.max(0,distance)/RADAR_DISPLAY_DISTANCE,
-        0,
-        1
+        0,1
     )
 
     return youX-normalized*leftRange
@@ -1234,7 +1197,7 @@ local removingConnection = workspace.DescendantRemoving:Connect(function(object)
 end)
 
 --========================================================
--- V34 TYPE 1.5 - ENTITY SELECTION MENU
+-- TYPE 1.5 - ENTITY SELECTION MENU
 --========================================================
 
 local SelectionPanel = Instance.new("Frame")
@@ -1252,8 +1215,7 @@ Corner(SelectionPanel,14)
 Stroke(SelectionPanel,CYAN,2)
 
 local SelectionTitle = NewLabel(
-    SelectionPanel,"SELECT ACTIVE ENTITY",
-    17,CYAN,Enum.Font.GothamBlack
+    SelectionPanel,"SELECT ACTIVE ENTITY",17,CYAN,Enum.Font.GothamBlack
 )
 SelectionTitle.Position = UDim2.fromOffset(15,10)
 SelectionTitle.Size = UDim2.new(1,-70,0,30)
@@ -1285,62 +1247,98 @@ SelectionLayout.SortOrder = Enum.SortOrder.LayoutOrder
 SelectionLayout.Parent = SelectionList
 
 --========================================================
--- V34 TYPE 2 - DRONE CAMERA HUD
+-- TYPE 2 - COMPACT DRONE CAMERA HUD
 --========================================================
 
 local DronePanel = Instance.new("Frame")
 DronePanel.Name = "DroneCamera"
-DronePanel.Size = UDim2.fromOffset(300,105)
-DronePanel.Position = UDim2.new(0.5,-150,0,15)
+
+-- Menor e fixo no canto superior direito
+DronePanel.Size = UDim2.fromOffset(190,82)
+DronePanel.AnchorPoint = Vector2.new(1,0)
+DronePanel.Position = UDim2.new(1,-12,0,12)
+
 DronePanel.BackgroundColor3 = DARK
 DronePanel.BorderSizePixel = 0
 DronePanel.Visible = false
 DronePanel.ZIndex = 40
 DronePanel.Parent = Gui
 
-Corner(DronePanel,12)
-Stroke(DronePanel,CYAN,2)
+Corner(DronePanel,10)
+Stroke(DronePanel,CYAN,1.5)
 
 local DroneTitle = NewLabel(
-    DronePanel,"DRONE CAM // LIVE",
-    15,CYAN,Enum.Font.GothamBlack
+    DronePanel,"DRONE CAM",
+    12,CYAN,Enum.Font.GothamBlack
 )
-DroneTitle.Position = UDim2.fromOffset(12,8)
-DroneTitle.Size = UDim2.new(1,-24,0,22)
+DroneTitle.Position = UDim2.fromOffset(8,5)
+DroneTitle.Size = UDim2.fromOffset(115,18)
+DroneTitle.TextXAlignment = Enum.TextXAlignment.Left
 DroneTitle.ZIndex = 41
 
 local DroneTargetLabel = NewLabel(
     DronePanel,"TARGET: NONE",
-    11,WHITE,Enum.Font.GothamBold
+    10,WHITE,Enum.Font.GothamBold
 )
-DroneTargetLabel.Position = UDim2.fromOffset(12,34)
-DroneTargetLabel.Size = UDim2.new(1,-24,0,20)
+DroneTargetLabel.Position = UDim2.fromOffset(8,25)
+DroneTargetLabel.Size = UDim2.fromOffset(174,16)
+DroneTargetLabel.TextXAlignment = Enum.TextXAlignment.Left
+DroneTargetLabel.TextTruncate = Enum.TextTruncate.AtEnd
 DroneTargetLabel.ZIndex = 41
 
 local DroneDistanceLabel = NewLabel(
     DronePanel,"DISTANCE: --",
-    11,WHITE,Enum.Font.Gotham
+    9,WHITE,Enum.Font.Gotham
 )
-DroneDistanceLabel.Position = UDim2.fromOffset(12,54)
-DroneDistanceLabel.Size = UDim2.new(1,-24,0,18)
+DroneDistanceLabel.Position = UDim2.fromOffset(8,43)
+DroneDistanceLabel.Size = UDim2.fromOffset(174,14)
+DroneDistanceLabel.TextXAlignment = Enum.TextXAlignment.Left
 DroneDistanceLabel.ZIndex = 41
 
-local StopSpectating = NewButton(
-    DronePanel,"STOP SPECTATING",UDim2.new(1,-24,0,27)
+local DroneControlsLabel = NewLabel(
+    DronePanel,"DRAG: ORBIT | PINCH: ZOOM",
+    8,Color3.fromRGB(150,220,230),Enum.Font.GothamBold
 )
-StopSpectating.Position = UDim2.fromOffset(12,76)
+DroneControlsLabel.Position = UDim2.fromOffset(8,60)
+DroneControlsLabel.Size = UDim2.fromOffset(174,12)
+DroneControlsLabel.TextXAlignment = Enum.TextXAlignment.Left
+DroneControlsLabel.ZIndex = 41
+
+local StopSpectating = NewButton(
+    DronePanel,"STOP",UDim2.fromOffset(43,22)
+)
+StopSpectating.Position = UDim2.new(1,-49,0,4)
+StopSpectating.TextSize = 9
 StopSpectating.ZIndex = 42
 
 --========================================================
--- SPECTATE STATE
+-- SPECTATE STATE / ORBIT CAMERA
 --========================================================
 
 local SpectateTarget = nil
 local SpectateActive = false
+
 local SavedCameraSubject = nil
 local SavedCameraType = nil
 local SavedCameraCFrame = nil
+
 local SpectateConnection = nil
+
+local OrbitAngle = 0
+local OrbitHeight = 7
+local OrbitDistance = 16
+
+local MIN_ORBIT_DISTANCE = 5
+local MAX_ORBIT_DISTANCE = 60
+local MIN_ORBIT_HEIGHT = -10
+local MAX_ORBIT_HEIGHT = 30
+
+local OrbitDragging = false
+local OrbitLastPosition = nil
+local ActiveOrbitTouch = nil
+
+local PinchStartDistance = nil
+local PinchStartOrbitDistance = nil
 
 --========================================================
 -- STOP DRONE
@@ -1349,6 +1347,11 @@ local SpectateConnection = nil
 local function StopDrone()
     SpectateActive = false
     SpectateTarget = nil
+    OrbitDragging = false
+    OrbitLastPosition = nil
+    ActiveOrbitTouch = nil
+    PinchStartDistance = nil
+    PinchStartOrbitDistance = nil
 
     if SpectateConnection then
         SpectateConnection:Disconnect()
@@ -1358,8 +1361,7 @@ local function StopDrone()
     local camera = workspace.CurrentCamera
 
     if camera then
-        camera.CameraType =
-            SavedCameraType or Enum.CameraType.Custom
+        camera.CameraType = SavedCameraType or Enum.CameraType.Custom
 
         if SavedCameraSubject and SavedCameraSubject.Parent then
             camera.CameraSubject = SavedCameraSubject
@@ -1395,12 +1397,12 @@ local function StartDrone(object)
     end
 
     local camera = workspace.CurrentCamera
-    if not camera then
-        return
-    end
+    if not camera then return end
 
     if SpectateActive then
         StopDrone()
+        camera = workspace.CurrentCamera
+        if not camera then return end
     end
 
     SavedCameraSubject = camera.CameraSubject
@@ -1410,13 +1412,26 @@ local function StartDrone(object)
     SpectateTarget = object
     SpectateActive = true
 
+    OrbitAngle = 0
+    OrbitHeight = 7
+    OrbitDistance = 16
+
+    OrbitDragging = false
+    OrbitLastPosition = nil
+    ActiveOrbitTouch = nil
+
     camera.CameraType = Enum.CameraType.Scriptable
 
     DronePanel.Visible = true
     SelectionPanel.Visible = false
 
     SpectateConnection = RunService.RenderStepped:Connect(function()
-        if not SpectateActive then
+        if not SpectateActive then return end
+
+        local currentCamera = workspace.CurrentCamera
+
+        if not currentCamera then
+            StopDrone()
             return
         end
 
@@ -1432,9 +1447,20 @@ local function StartDrone(object)
             return
         end
 
-        local cameraPosition = targetPosition + Vector3.new(0,8,18)
+        -- Orbit camera position
+        local horizontalDistance = math.cos(OrbitAngle)*OrbitDistance
+        local depthDistance = math.sin(OrbitAngle)*OrbitDistance
 
-        camera.CFrame = CFrame.lookAt(
+        local cameraOffset = Vector3.new(
+            horizontalDistance,
+            OrbitHeight,
+            depthDistance
+        )
+
+        local cameraPosition = targetPosition+cameraOffset
+
+        currentCamera.CameraType = Enum.CameraType.Scriptable
+        currentCamera.CFrame = CFrame.lookAt(
             cameraPosition,
             targetPosition
         )
@@ -1453,6 +1479,148 @@ local function StartDrone(object)
             string.format("DISTANCE: %.1f STUDS",distance)
     end)
 end
+
+--========================================================
+-- DRONE MOUSE ORBIT
+--========================================================
+
+UserInputService.InputBegan:Connect(function(input,gameProcessed)
+    if not SpectateActive then return end
+    if gameProcessed then return end
+
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        OrbitDragging = true
+        OrbitLastPosition = input.Position
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input,gameProcessed)
+    if not SpectateActive then return end
+
+    if input.UserInputType == Enum.UserInputType.MouseMovement
+        and OrbitDragging
+        and OrbitLastPosition then
+
+        local delta = input.Position-OrbitLastPosition
+        OrbitLastPosition = input.Position
+
+        OrbitAngle -= delta.X*0.008
+        OrbitHeight = math.clamp(
+            OrbitHeight-delta.Y*0.06,
+            MIN_ORBIT_HEIGHT,
+            MAX_ORBIT_HEIGHT
+        )
+
+    elseif input.UserInputType == Enum.UserInputType.MouseWheel then
+        OrbitDistance = math.clamp(
+            OrbitDistance-input.Position.Z*2,
+            MIN_ORBIT_DISTANCE,
+            MAX_ORBIT_DISTANCE
+        )
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        OrbitDragging = false
+        OrbitLastPosition = nil
+    end
+end)
+
+--========================================================
+-- DRONE MOBILE TOUCH ORBIT + PINCH ZOOM
+--========================================================
+
+local function GetTouchDistance()
+    local touches = UserInputService:GetTouches()
+
+    if #touches >= 2 then
+        return (touches[1].Position-touches[2].Position).Magnitude
+    end
+
+    return nil
+end
+
+UserInputService.TouchStarted:Connect(function(touch,gameProcessed)
+    if not SpectateActive then return end
+
+    local touches = UserInputService:GetTouches()
+
+    if #touches >= 2 then
+        OrbitDragging = false
+        ActiveOrbitTouch = nil
+
+        PinchStartDistance = GetTouchDistance()
+        PinchStartOrbitDistance = OrbitDistance
+    else
+        ActiveOrbitTouch = touch
+        OrbitDragging = true
+        OrbitLastPosition = touch.Position
+    end
+end)
+
+UserInputService.TouchMoved:Connect(function(touch,gameProcessed)
+    if not SpectateActive then return end
+
+    local touches = UserInputService:GetTouches()
+
+    if #touches >= 2 then
+        local currentPinchDistance = GetTouchDistance()
+
+        if currentPinchDistance and PinchStartDistance
+            and PinchStartOrbitDistance then
+
+            local difference = currentPinchDistance-PinchStartDistance
+
+            OrbitDistance = math.clamp(
+                PinchStartOrbitDistance-difference*0.035,
+                MIN_ORBIT_DISTANCE,
+                MAX_ORBIT_DISTANCE
+            )
+        end
+
+        return
+    end
+
+    if OrbitDragging
+        and ActiveOrbitTouch
+        and touch == ActiveOrbitTouch
+        and OrbitLastPosition then
+
+        local delta = touch.Position-OrbitLastPosition
+        OrbitLastPosition = touch.Position
+
+        OrbitAngle -= delta.X*0.008
+        OrbitHeight = math.clamp(
+            OrbitHeight-delta.Y*0.06,
+            MIN_ORBIT_HEIGHT,
+            MAX_ORBIT_HEIGHT
+        )
+    end
+end)
+
+UserInputService.TouchEnded:Connect(function(touch)
+    if not SpectateActive then return end
+
+    if touch == ActiveOrbitTouch then
+        ActiveOrbitTouch = nil
+        OrbitDragging = false
+        OrbitLastPosition = nil
+    end
+
+    local touches = UserInputService:GetTouches()
+
+    if #touches < 2 then
+        PinchStartDistance = nil
+        PinchStartOrbitDistance = nil
+
+        if #touches == 1 then
+            ActiveOrbitTouch = touches[1]
+            OrbitDragging = true
+            OrbitLastPosition = touches[1].Position
+        end
+    end
+end)
 
 --========================================================
 -- REFRESH SELECTION MENU
@@ -1483,11 +1651,7 @@ local function RefreshSelectionList()
 
     if #activeEntities == 0 then
         local empty = NewLabel(
-            SelectionList,
-            "NO ACTIVE ENTITIES",
-            12,
-            ORANGE,
-            Enum.Font.GothamBold
+            SelectionList,"NO ACTIVE ENTITIES",12,ORANGE,Enum.Font.GothamBold
         )
 
         empty.Size = UDim2.new(1,0,0,40)
@@ -1516,8 +1680,7 @@ local function RefreshSelectionList()
 
     task.defer(function()
         SelectionList.CanvasSize = UDim2.fromOffset(
-            0,
-            SelectionLayout.AbsoluteContentSize.Y+10
+            0,SelectionLayout.AbsoluteContentSize.Y+10
         )
     end)
 end
@@ -1557,17 +1720,13 @@ RefreshRoom()
 local updateConnection
 
 updateConnection = RunService.RenderStepped:Connect(function(dt)
-    if not Gui.Parent then
-        return
-    end
+    if not Gui.Parent then return end
 
     local character = Player.Character
     local playerRoot = character
         and character:FindFirstChild("HumanoidRootPart")
 
-    if not playerRoot then
-        return
-    end
+    if not playerRoot then return end
 
     speedTimer += dt
     roomTimer += dt
@@ -1662,8 +1821,7 @@ updateConnection = RunService.RenderStepped:Connect(function(dt)
 
                 if previous and previousTime then
                     local elapsed = math.max(
-                        currentTime-previousTime,
-                        0.001
+                        currentTime-previousTime,0.001
                     )
 
                     speed = (entityPosition-previous).Magnitude/elapsed
@@ -1731,9 +1889,7 @@ updateConnection = RunService.RenderStepped:Connect(function(dt)
         local color = GetColor(entity.Name)
 
         local markerX = CalculateRadarPosition(
-            entity.Distance,
-            youX,
-            leftRange
+            entity.Distance,youX,leftRange
         )
 
         markerX = math.clamp(markerX,minX,youX)
@@ -1742,8 +1898,7 @@ updateConnection = RunService.RenderStepped:Connect(function(dt)
         local markerY = 94+laneOffsets[lane]
 
         marker.Frame.Position = UDim2.fromOffset(
-            markerX-35,
-            markerY
+            markerX-35,markerY
         )
 
         marker.Name.Text = entity.Name
@@ -1761,8 +1916,7 @@ updateConnection = RunService.RenderStepped:Connect(function(dt)
         end
 
         marker.Distance.Text = string.format(
-            "%.1f studs",
-            entity.Distance
+            "%.1f studs",entity.Distance
         )
 
         row.Label.Text = string.format(
@@ -1798,8 +1952,7 @@ updateConnection = RunService.RenderStepped:Connect(function(dt)
     end
 
     EntityList.CanvasSize = UDim2.fromOffset(
-        0,
-        EntityLayout.AbsoluteContentSize.Y+8
+        0,EntityLayout.AbsoluteContentSize.Y+8
     )
 end)
 
@@ -1808,6 +1961,11 @@ end)
 --========================================================
 
 Gui.Destroying:Connect(function()
+    -- Restore camera before removing the GUI
+    if SpectateActive then
+        StopDrone()
+    end
+
     if updateConnection then
         updateConnection:Disconnect()
         updateConnection = nil
@@ -1840,7 +1998,8 @@ end)
 
 print(
     "ENTITY TRACKER V34 FINAL LOADED | "
-    .."SPECTATE DRONE | "
+    .."ORBIT DRONE CAMERA | "
+    .."COMPACT DRONE HUD | "
     .."VIEW MENU | "
     .."E22 SUPPORT | "
     .."HIGHEST ROOM DETECTION | "
