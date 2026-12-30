@@ -1,5 +1,5 @@
 --========================================================
--- ENTITY TRACKER V35 - FINAL EDITION
+-- ENTITY TRACKER V35 - VIEW BUTTON FIX
 -- MOBILE + PC
 -- DUAL RADAR + LINEAR ZOOM
 -- PLAYER MODE + HIGHEST ROOM MODE
@@ -8,6 +8,7 @@
 -- GLOBAL TELEPORT Y = 116
 -- ORBITAL SPECTATE CAMERA
 -- PERFORMANCE UPDATE: 10 HZ
+-- VIEW BUTTON VISIBILITY FIX
 --========================================================
 
 local Players = game:GetService("Players")
@@ -66,6 +67,7 @@ local COLORS = {
     a332=CYAN,
     a350="RAINBOW",
     a404="BLINK_RED_BLUE",
+
     x15=CYAN,
     x35=Color3.fromRGB(150,0,255),
     x60=Color3.fromRGB(255,255,0),
@@ -74,14 +76,17 @@ local COLORS = {
     x150=RED,
     x173="RAINBOW",
     x245=ORANGE,
+
     xx15=RED,
     xx35=CYAN,
     xx60=Color3.fromRGB(255,255,0),
     xx173="RAINBOW",
+
     xxx173="RAINBOW",
     xxxx173="RAINBOW",
     xxxxx173="RAINBOW",
     xxxxxx173="RAINBOW",
+
     e1=Color3.fromRGB(255,230,0),
     e22=ORANGE,
     e35=RED,
@@ -95,11 +100,13 @@ local COLORS = {
     e142=Color3.fromRGB(150,0,255),
     e144="GREEN_WHITE",
     e200=WHITE,
+
     xe1=CYAN,
     dg1=Color3.fromRGB(255,80,220),
     ha1=GREEN,
     cha1=GREEN,
     bm1=RED,
+
     v5="RAINBOW",
     v27=BLACK,
     v35=Color3.fromRGB(150,0,255),
@@ -118,9 +125,11 @@ local COLORS = {
     v377=Color3.fromRGB(150,0,255),
     v400=ORANGE,
     v300=WHITE,
+
     vx5="RAINBOW",
     vx130=ORANGE,
     vxx5="RAINBOW",
+
     s15=BLACK,
     s25=ORANGE,
     s45=RED,
@@ -134,6 +143,7 @@ local COLORS = {
     s200="RED_BLACK",
     s275="RAINBOW",
     xs275="RAINBOW_BLACK_BLINK",
+
     u10=CYAN,
     u40=RED,
     u55=GREEN,
@@ -144,12 +154,17 @@ local COLORS = {
     xu40="RED_BLACK_FAST"
 }
 
+--========================================================
+-- NAME SYSTEM
+--========================================================
+
 local function NormalizeName(name)
     return string.lower(tostring(name)):gsub("[%s%-%_]","")
 end
 
 local function IsEntityName(name)
     local n = NormalizeName(name)
+
     return n:match("^a%d+$")
         or n:match("^x%d+$")
         or n:match("^xx%d+$")
@@ -180,32 +195,54 @@ local function GetColor(name)
 
     if color == "RAINBOW" then
         return Color3.fromHSV((clock*0.35)%1,1,1)
+
     elseif color == "GREEN_CYAN" then
         local p = (math.sin(clock*4)+1)/2
-        return Color3.fromRGB(0,180+math.floor(p*75),180+math.floor(p*75))
+        return Color3.fromRGB(
+            0,
+            180+math.floor(p*75),
+            180+math.floor(p*75)
+        )
+
     elseif color == "BLINK_RED_BLUE" then
-        return math.floor(clock*4)%2 == 0 and RED or Color3.fromRGB(0,80,255)
+        return math.floor(clock*4)%2 == 0
+            and RED
+            or Color3.fromRGB(0,80,255)
+
     elseif color == "BLINK_PINK_RED_BLACK" then
         local p = math.floor(clock*5)%3
-        if p == 0 then return Color3.fromRGB(255,70,200)
-        elseif p == 1 then return RED end
+
+        if p == 0 then
+            return Color3.fromRGB(255,70,200)
+        elseif p == 1 then
+            return RED
+        end
+
         return BLACK
+
     elseif color == "GREEN_WHITE" then
         return math.floor(clock*3)%2 == 0 and GREEN or WHITE
+
     elseif color == "BLACK_WHITE" then
         return math.floor(clock*3)%2 == 0 and BLACK or WHITE
+
     elseif color == "ORANGE_CYAN" then
         return math.floor(clock*3)%2 == 0 and ORANGE or CYAN
+
     elseif color == "RED_BLACK" then
         return math.floor(clock*4)%2 == 0 and RED or BLACK
+
     elseif color == "RED_BLACK_FAST" then
         return math.floor(clock*18)%2 == 0 and RED or BLACK
+
     elseif color == "BLINK_WHITE_RED" then
         return math.floor(clock*5)%2 == 0 and WHITE or RED
+
     elseif color == "RAINBOW_BLACK_BLINK" then
         if math.floor(clock*5)%2 == 0 then
             return Color3.fromHSV((clock*0.35)%1,1,1)
         end
+
         return BLACK
     end
 
@@ -223,6 +260,7 @@ local CurrentRoomCenter = nil
 
 local function FindRoomFolder()
     local direct = workspace:FindFirstChild(ROOM_FOLDER_NAME)
+
     if direct then
         ROOM_FOLDER = direct
         return direct
@@ -268,7 +306,10 @@ local function GetObjectBounds(object)
     end
 
     local parts = GetObjectParts(object)
-    if #parts == 0 then return nil,nil end
+
+    if #parts == 0 then
+        return nil
+    end
 
     local minPoint = Vector3.new(math.huge,math.huge,math.huge)
     local maxPoint = Vector3.new(-math.huge,-math.huge,-math.huge)
@@ -281,7 +322,9 @@ local function GetObjectBounds(object)
             for y = -1,1,2 do
                 for z = -1,1,2 do
                     local corner = cf:PointToWorldSpace(Vector3.new(
-                        half.X*x,half.Y*y,half.Z*z
+                        half.X*x,
+                        half.Y*y,
+                        half.Z*z
                     ))
 
                     minPoint = Vector3.new(
@@ -304,7 +347,10 @@ local function GetObjectBounds(object)
 end
 
 local function GetRoomNumber(object)
-    local number = object.Name:match("^%s*[Rr][Oo][Oo][Mm]%s+(%d+)%s*$")
+    local number = object.Name:match(
+        "^%s*[Rr][Oo][Oo][Mm]%s+(%d+)%s*$"
+    )
+
     return number and tonumber(number) or nil
 end
 
@@ -322,8 +368,8 @@ local function GetCurrentRoom()
 
     local highestNumber = -1
     local highestRoom,highestCenter
-    local objects = folder:GetDescendants()
 
+    local objects = folder:GetDescendants()
     table.insert(objects,folder)
 
     for _,object in ipairs(objects) do
@@ -350,6 +396,7 @@ end
 
 local function RefreshRoom()
     local room,number,center = GetCurrentRoom()
+
     CurrentRoom = room
     CurrentRoomNumber = number or -1
     CurrentRoomCenter = center
@@ -360,14 +407,19 @@ end
 --========================================================
 
 local function GetEntityPosition(object)
-    if not object or not object.Parent then return nil end
+    if not object or not object.Parent then
+        return nil
+    end
 
     if object:IsA("Model") then
         local success,result = pcall(function()
             return object:GetPivot().Position
         end)
 
-        if success then return result end
+        if success then
+            return result
+        end
+
     elseif object:IsA("BasePart") then
         return object.Position
     end
@@ -376,7 +428,9 @@ local function GetEntityPosition(object)
 end
 
 local function GetEntityCFrame(object)
-    if not object or not object.Parent then return nil end
+    if not object or not object.Parent then
+        return nil
+    end
 
     local success,result = pcall(function()
         if object:IsA("Model") then
@@ -388,6 +442,7 @@ local function GetEntityCFrame(object)
         end
 
         local part = object:FindFirstChildWhichIsA("BasePart",true)
+
         return part and part.CFrame or nil
     end)
 
@@ -406,7 +461,10 @@ for _,guiName in ipairs({
     "EntitySpectateHUDV35"
 }) do
     local oldGui = PlayerGui:FindFirstChild(guiName)
-    if oldGui then oldGui:Destroy() end
+
+    if oldGui then
+        oldGui:Destroy()
+    end
 end
 
 --========================================================
@@ -439,17 +497,20 @@ end
 
 local function NewLabel(parent,text,size,color,font)
     local label = Instance.new("TextLabel")
+
     label.BackgroundTransparency = 1
     label.Text = text
     label.TextColor3 = color or WHITE
     label.TextSize = size or 12
     label.Font = font or Enum.Font.Gotham
     label.Parent = parent
+
     return label
 end
 
 local function NewButton(parent,text,size)
     local button = Instance.new("TextButton")
+
     button.Text = text
     button.TextColor3 = WHITE
     button.TextSize = 12
@@ -459,21 +520,30 @@ local function NewButton(parent,text,size)
     button.Size = size
     button.AutoButtonColor = false
     button.Active = true
+    button.Selectable = true
     button.Parent = parent
 
     Corner(button,8)
     Stroke(button,Color3.fromRGB(65,45,130),1)
 
     button.MouseEnter:Connect(function()
-        TweenService:Create(button,TweenInfo.new(0.15),{
-            BackgroundColor3=Color3.fromRGB(48,30,110)
-        }):Play()
+        TweenService:Create(
+            button,
+            TweenInfo.new(0.15),
+            {
+                BackgroundColor3=Color3.fromRGB(48,30,110)
+            }
+        ):Play()
     end)
 
     button.MouseLeave:Connect(function()
-        TweenService:Create(button,TweenInfo.new(0.15),{
-            BackgroundColor3=PANEL_LIGHT
-        }):Play()
+        TweenService:Create(
+            button,
+            TweenInfo.new(0.15),
+            {
+                BackgroundColor3=PANEL_LIGHT
+            }
+        ):Play()
     end)
 
     return button
@@ -507,8 +577,10 @@ local CurrentLayout = "PC"
 local function SetLayout(mode)
     CurrentLayout = mode
     Scale.Scale = mode == "MOBILE" and 0.48 or 1
+
     Main.AnchorPoint = Vector2.new(0.5,0.5)
     Main.Position = UDim2.fromScale(0.5,0.5)
+
     print("ENTITY TRACKER LAYOUT: "..mode)
 end
 
@@ -526,27 +598,52 @@ Header.Parent = Main
 
 Corner(Header,14)
 
-local Title = NewLabel(Header,"ENTITY TRACKER",19,CYAN,Enum.Font.GothamBlack)
+local Title = NewLabel(
+    Header,
+    "ENTITY TRACKER",
+    19,
+    CYAN,
+    Enum.Font.GothamBlack
+)
+
 Title.Position = UDim2.fromOffset(16,4)
 Title.Size = UDim2.fromOffset(300,24)
 Title.TextXAlignment = Enum.TextXAlignment.Left
 
-local Subtitle = NewLabel(Header,VERSION.." | FINAL EDITION",10,Color3.fromRGB(170,160,220),Enum.Font.GothamBold)
+local Subtitle = NewLabel(
+    Header,
+    VERSION.." | FINAL EDITION",
+    10,
+    Color3.fromRGB(170,160,220),
+    Enum.Font.GothamBold
+)
+
 Subtitle.Position = UDim2.fromOffset(18,29)
 Subtitle.Size = UDim2.fromOffset(300,15)
 Subtitle.TextXAlignment = Enum.TextXAlignment.Left
 
-local Minimize = NewButton(Header,"—",UDim2.fromOffset(38,34))
+local Minimize = NewButton(
+    Header,
+    "—",
+    UDim2.fromOffset(38,34)
+)
+
 Minimize.Position = UDim2.new(1,-48,0,8)
 Minimize.ZIndex = 20
 
-local LayoutButton = NewButton(Header,"MOBILE",UDim2.fromOffset(48,34))
+local LayoutButton = NewButton(
+    Header,
+    "MOBILE",
+    UDim2.fromOffset(48,34)
+)
+
 LayoutButton.Position = UDim2.new(1,-103,0,8)
 LayoutButton.ZIndex = 20
 
 local function UpdateLayoutButton()
     LayoutButton.Text = CurrentLayout
-    LayoutButton.TextColor3 = CurrentLayout == "MOBILE" and CYAN or WHITE
+    LayoutButton.TextColor3 =
+        CurrentLayout == "MOBILE" and CYAN or WHITE
 end
 
 LayoutButton.Activated:Connect(function()
@@ -583,12 +680,19 @@ Header.InputBegan:Connect(function(input)
 end)
 
 UserInputService.InputChanged:Connect(function(input)
-    if not dragging then return end
+    if not dragging then
+        return
+    end
 
-    local isMouse = input.UserInputType == Enum.UserInputType.MouseMovement
-    local isTouch = input.UserInputType == Enum.UserInputType.Touch
+    local isMouse =
+        input.UserInputType == Enum.UserInputType.MouseMovement
 
-    if dragInput and dragInput.UserInputType == Enum.UserInputType.Touch and not isTouch then
+    local isTouch =
+        input.UserInputType == Enum.UserInputType.Touch
+
+    if dragInput
+        and dragInput.UserInputType == Enum.UserInputType.Touch
+        and not isTouch then
         return
     end
 
@@ -597,8 +701,10 @@ UserInputService.InputChanged:Connect(function(input)
         local divisor = math.max(Scale.Scale,0.01)
 
         Main.Position = UDim2.new(
-            startPosition.X.Scale,startPosition.X.Offset+delta.X/divisor,
-            startPosition.Y.Scale,startPosition.Y.Offset+delta.Y/divisor
+            startPosition.X.Scale,
+            startPosition.X.Offset+delta.X/divisor,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset+delta.Y/divisor
         )
     end
 end)
@@ -616,7 +722,12 @@ end)
 -- RESTORE / MINIMIZE
 --========================================================
 
-local RestoreButton = NewButton(Gui,"ENTITY V35  +",UDim2.fromOffset(145,46))
+local RestoreButton = NewButton(
+    Gui,
+    "ENTITY V35  +",
+    UDim2.fromOffset(145,46)
+)
+
 RestoreButton.AnchorPoint = Vector2.new(0,0.5)
 RestoreButton.Position = UDim2.new(0,12,0.5,0)
 RestoreButton.Visible = false
@@ -627,6 +738,7 @@ local minimized = false
 
 local function SetMinimized(state)
     minimized = state
+
     Main.Visible = not state
     RestoreButton.Visible = state
 
@@ -672,7 +784,9 @@ local function Vibrate()
 end
 
 local function NewEntityAlert()
-    if not minimized then return end
+    if not minimized then
+        return
+    end
 
     RestoreButton.Text = "! ENTITY DETECTED !"
     RestoreButton.TextColor3 = WHITE
@@ -680,8 +794,16 @@ local function NewEntityAlert()
 
     TweenService:Create(
         RestoreButton,
-        TweenInfo.new(0.25,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,3,true),
-        {BackgroundColor3=Color3.fromRGB(150,0,0)}
+        TweenInfo.new(
+            0.25,
+            Enum.EasingStyle.Sine,
+            Enum.EasingDirection.InOut,
+            3,
+            true
+        ),
+        {
+            BackgroundColor3=Color3.fromRGB(150,0,0)
+        }
     ):Play()
 
     Vibrate()
@@ -701,13 +823,28 @@ ModePanel.Parent = Main
 Corner(ModePanel,10)
 Stroke(ModePanel,Color3.fromRGB(65,45,130),1)
 
-local PlayerModeButton = NewButton(ModePanel,"PLAYER MODE",UDim2.fromOffset(180,32))
+local PlayerModeButton = NewButton(
+    ModePanel,
+    "PLAYER MODE",
+    UDim2.fromOffset(180,32)
+)
+
 PlayerModeButton.Position = UDim2.fromOffset(10,6)
 
-local RoomModeButton = NewButton(ModePanel,"HIGHEST ROOM MODE",UDim2.fromOffset(200,32))
+local RoomModeButton = NewButton(
+    ModePanel,
+    "HIGHEST ROOM MODE",
+    UDim2.fromOffset(200,32)
+)
+
 RoomModeButton.Position = UDim2.fromOffset(200,6)
 
-local TeleportButton = NewButton(ModePanel,"TELEPORT TO HIGHEST ROOM",UDim2.fromOffset(245,32))
+local TeleportButton = NewButton(
+    ModePanel,
+    "TELEPORT TO HIGHEST ROOM",
+    UDim2.fromOffset(245,32)
+)
+
 TeleportButton.Position = UDim2.fromOffset(410,6)
 TeleportButton.BackgroundColor3 = Color3.fromRGB(45,20,105)
 TeleportButton.TextColor3 = CYAN
@@ -718,11 +855,13 @@ local function UpdateModeButtons()
     if CurrentMode == "PLAYER" then
         PlayerModeButton.BackgroundColor3 = Color3.fromRGB(0,100,130)
         PlayerModeButton.TextColor3 = CYAN
+
         RoomModeButton.BackgroundColor3 = PANEL_LIGHT
         RoomModeButton.TextColor3 = WHITE
     else
         RoomModeButton.BackgroundColor3 = Color3.fromRGB(0,100,130)
         RoomModeButton.TextColor3 = CYAN
+
         PlayerModeButton.BackgroundColor3 = PANEL_LIGHT
         PlayerModeButton.TextColor3 = WHITE
     end
@@ -754,7 +893,14 @@ ZoomPanel.Parent = Main
 Corner(ZoomPanel,9)
 Stroke(ZoomPanel,Color3.fromRGB(65,45,130),1)
 
-local ZoomTitle = NewLabel(ZoomPanel,"RADAR ZOOM:",11,WHITE,Enum.Font.GothamBold)
+local ZoomTitle = NewLabel(
+    ZoomPanel,
+    "RADAR ZOOM:",
+    11,
+    WHITE,
+    Enum.Font.GothamBold
+)
+
 ZoomTitle.Position = UDim2.fromOffset(10,0)
 ZoomTitle.Size = UDim2.fromOffset(100,40)
 ZoomTitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -774,16 +920,27 @@ local function UpdateZoomButtons()
 end
 
 local function SetZoom(index)
-    if not ZOOM_LEVELS[index] then return end
+    if not ZOOM_LEVELS[index] then
+        return
+    end
 
     CurrentZoomIndex = index
     RADAR_DISPLAY_DISTANCE = ZOOM_LEVELS[index].Distance
+
     UpdateZoomButtons()
 end
 
 for index,zoom in ipairs(ZOOM_LEVELS) do
-    local button = NewButton(ZoomPanel,zoom.Name,UDim2.fromOffset(125,28))
-    button.Position = UDim2.fromOffset(110+(index-1)*137,6)
+    local button = NewButton(
+        ZoomPanel,
+        zoom.Name,
+        UDim2.fromOffset(125,28)
+    )
+
+    button.Position = UDim2.fromOffset(
+        110+(index-1)*137,
+        6
+    )
 
     button.Activated:Connect(function()
         SetZoom(index)
@@ -814,7 +971,10 @@ local function TeleportToCurrentRoom()
     end
 
     local character = Player.Character
-    if not character then return end
+
+    if not character then
+        return
+    end
 
     local destination = Vector3.new(
         CurrentRoomCenter.X,
@@ -826,7 +986,8 @@ local function TeleportToCurrentRoom()
         character:PivotTo(CFrame.new(destination))
     end)
 
-    TeleportButton.Text = success and "TELEPORTED TO Y=116!" or "TELEPORT FAILED"
+    TeleportButton.Text =
+        success and "TELEPORTED TO Y=116!" or "TELEPORT FAILED"
 
     task.delay(1.5,function()
         if TeleportButton.Parent then
@@ -850,17 +1011,38 @@ Status.Parent = Main
 
 Corner(Status,8)
 
-local ModeStatus = NewLabel(Status,"MODE: PLAYER",11,CYAN,Enum.Font.GothamBold)
+local ModeStatus = NewLabel(
+    Status,
+    "MODE: PLAYER",
+    11,
+    CYAN,
+    Enum.Font.GothamBold
+)
+
 ModeStatus.Position = UDim2.fromOffset(10,0)
 ModeStatus.Size = UDim2.fromOffset(160,34)
 ModeStatus.TextXAlignment = Enum.TextXAlignment.Left
 
-local RoomStatus = NewLabel(Status,"HIGHEST ROOM: UNKNOWN",11,WHITE,Enum.Font.GothamBold)
+local RoomStatus = NewLabel(
+    Status,
+    "HIGHEST ROOM: UNKNOWN",
+    11,
+    WHITE,
+    Enum.Font.GothamBold
+)
+
 RoomStatus.Position = UDim2.fromOffset(175,0)
 RoomStatus.Size = UDim2.fromOffset(330,34)
 RoomStatus.TextXAlignment = Enum.TextXAlignment.Left
 
-local FPSLabel = NewLabel(Status,"0 FPS",11,CYAN,Enum.Font.GothamBold)
+local FPSLabel = NewLabel(
+    Status,
+    "0 FPS",
+    11,
+    CYAN,
+    Enum.Font.GothamBold
+)
+
 FPSLabel.Position = UDim2.new(1,-75,0,0)
 FPSLabel.Size = UDim2.fromOffset(65,34)
 
@@ -873,29 +1055,48 @@ ActivePanel.Position = UDim2.fromOffset(12,200)
 ActivePanel.Size = UDim2.fromOffset(205,285)
 ActivePanel.BackgroundColor3 = PANEL
 ActivePanel.BorderSizePixel = 0
+ActivePanel.ClipsDescendants = false
 ActivePanel.Parent = Main
 
 Corner(ActivePanel,12)
 Stroke(ActivePanel,Color3.fromRGB(65,45,130),1)
 
-local ActiveTitle = NewLabel(ActivePanel,"ENTITIES DETECTED",12,WHITE,Enum.Font.GothamBold)
+local ActiveTitle = NewLabel(
+    ActivePanel,
+    "ENTITIES DETECTED",
+    12,
+    WHITE,
+    Enum.Font.GothamBold
+)
+
 ActiveTitle.Position = UDim2.fromOffset(10,8)
 ActiveTitle.Size = UDim2.new(1,-20,0,22)
 ActiveTitle.TextXAlignment = Enum.TextXAlignment.Left
 
-local Count = NewLabel(ActivePanel,"0 ENTITIES",10,CYAN,Enum.Font.GothamBold)
+local Count = NewLabel(
+    ActivePanel,
+    "0 ENTITIES",
+    10,
+    CYAN,
+    Enum.Font.GothamBold
+)
+
 Count.Position = UDim2.fromOffset(10,32)
 Count.Size = UDim2.new(1,-20,0,18)
 Count.TextXAlignment = Enum.TextXAlignment.Left
 
 local EntityList = Instance.new("ScrollingFrame")
+EntityList.Name = "EntityList"
 EntityList.Position = UDim2.fromOffset(7,55)
 EntityList.Size = UDim2.new(1,-14,1,-63)
 EntityList.BackgroundTransparency = 1
 EntityList.BorderSizePixel = 0
-EntityList.ScrollBarThickness = 3
+EntityList.ScrollBarThickness = 4
 EntityList.ScrollBarImageColor3 = CYAN
 EntityList.CanvasSize = UDim2.fromOffset(0,0)
+EntityList.AutomaticCanvasSize = Enum.AutomaticSize.None
+EntityList.ClipsDescendants = true
+EntityList.ZIndex = 10
 EntityList.Parent = ActivePanel
 
 local EntityLayout = Instance.new("UIListLayout")
@@ -918,7 +1119,14 @@ RadarPanel.Parent = Main
 Corner(RadarPanel,12)
 Stroke(RadarPanel,Color3.fromRGB(65,45,130),1)
 
-local RadarTitle = NewLabel(RadarPanel,"LINEAR RADAR | 100,000 STUDS",12,WHITE,Enum.Font.GothamBold)
+local RadarTitle = NewLabel(
+    RadarPanel,
+    "LINEAR RADAR | 100,000 STUDS",
+    12,
+    WHITE,
+    Enum.Font.GothamBold
+)
+
 RadarTitle.Position = UDim2.fromOffset(10,8)
 RadarTitle.Size = UDim2.new(1,-20,0,22)
 RadarTitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -931,6 +1139,7 @@ Grid.Parent = RadarPanel
 
 for i = 0,4 do
     local line = Instance.new("Frame")
+
     line.Size = UDim2.new(0,1,1,0)
     line.Position = UDim2.new(i/4,0,0,0)
     line.BackgroundColor3 = Color3.fromRGB(55,40,105)
@@ -957,12 +1166,26 @@ Corner(YouDot,20)
 
 local YouStroke = Stroke(YouDot,CYAN,2)
 
-local YouText = NewLabel(RadarPanel,"PLAYER",10,CYAN,Enum.Font.GothamBold)
+local YouText = NewLabel(
+    RadarPanel,
+    "PLAYER",
+    10,
+    CYAN,
+    Enum.Font.GothamBold
+)
+
 YouText.Size = UDim2.fromOffset(100,18)
 YouText.AnchorPoint = Vector2.new(0.5,1)
 YouText.ZIndex = 9
 
-local Footer = NewLabel(RadarPanel,"REFERENCE: PLAYER",10,CYAN,Enum.Font.GothamBold)
+local Footer = NewLabel(
+    RadarPanel,
+    "REFERENCE: PLAYER",
+    10,
+    CYAN,
+    Enum.Font.GothamBold
+)
+
 Footer.Position = UDim2.fromOffset(10,240)
 Footer.Size = UDim2.new(1,-20,0,20)
 Footer.TextXAlignment = Enum.TextXAlignment.Left
@@ -992,31 +1215,64 @@ DronePanel.Parent = SpectateGui
 Corner(DronePanel,12)
 Stroke(DronePanel,CYAN,2)
 
-local DroneTitle = NewLabel(DronePanel,"DRONE CAM // V35",12,CYAN,Enum.Font.GothamBlack)
+local DroneTitle = NewLabel(
+    DronePanel,
+    "DRONE CAM // V35",
+    12,
+    CYAN,
+    Enum.Font.GothamBlack
+)
+
 DroneTitle.Position = UDim2.fromOffset(9,4)
 DroneTitle.Size = UDim2.new(1,-18,0,18)
 DroneTitle.TextXAlignment = Enum.TextXAlignment.Left
 
-local SpectateName = NewLabel(DronePanel,"TARGET: --",12,WHITE,Enum.Font.GothamBold)
+local SpectateName = NewLabel(
+    DronePanel,
+    "TARGET: --",
+    12,
+    WHITE,
+    Enum.Font.GothamBold
+)
+
 SpectateName.Position = UDim2.fromOffset(9,23)
 SpectateName.Size = UDim2.new(1,-18,0,16)
 SpectateName.TextSize = 10
 SpectateName.TextXAlignment = Enum.TextXAlignment.Left
 
-local SpectateDistance = NewLabel(DronePanel,"DISTANCE: -- STUDS",11,CYAN,Enum.Font.GothamBold)
+local SpectateDistance = NewLabel(
+    DronePanel,
+    "DISTANCE: -- STUDS",
+    11,
+    CYAN,
+    Enum.Font.GothamBold
+)
+
 SpectateDistance.Position = UDim2.fromOffset(9,40)
 SpectateDistance.Size = UDim2.new(1,-18,0,15)
 SpectateDistance.TextSize = 9
 SpectateDistance.TextXAlignment = Enum.TextXAlignment.Left
 
-local CameraStatus = NewLabel(DronePanel,"CAMERA ACTIVE",10,GREEN,Enum.Font.GothamBold)
+local CameraStatus = NewLabel(
+    DronePanel,
+    "CAMERA ACTIVE",
+    10,
+    GREEN,
+    Enum.Font.GothamBold
+)
+
 CameraStatus.Position = UDim2.fromOffset(9,59)
 CameraStatus.Size = UDim2.fromOffset(90,17)
 CameraStatus.TextSize = 8
 CameraStatus.Text = "DRAG = ORBIT"
 CameraStatus.TextXAlignment = Enum.TextXAlignment.Left
 
-local StopSpectateButton = NewButton(DronePanel,"STOP",UDim2.fromOffset(62,22))
+local StopSpectateButton = NewButton(
+    DronePanel,
+    "STOP",
+    UDim2.fromOffset(62,22)
+)
+
 StopSpectateButton.Position = UDim2.new(1,-71,1,-27)
 StopSpectateButton.TextSize = 9
 StopSpectateButton.TextColor3 = CYAN
@@ -1033,18 +1289,27 @@ local LastSpeedUpdate = {}
 
 local function CreateMarker()
     local frame = Instance.new("Frame")
+
     frame.Size = UDim2.fromOffset(70,60)
     frame.BackgroundTransparency = 1
     frame.ZIndex = 4
     frame.Parent = RadarPanel
 
-    local name = NewLabel(frame,"ENTITY",11,WHITE,Enum.Font.GothamBold)
+    local name = NewLabel(
+        frame,
+        "ENTITY",
+        11,
+        WHITE,
+        Enum.Font.GothamBold
+    )
+
     name.Size = UDim2.fromOffset(90,18)
     name.Position = UDim2.fromOffset(-10,0)
     name.TextTruncate = Enum.TextTruncate.AtEnd
     name.ZIndex = 7
 
     local dot = Instance.new("Frame")
+
     dot.Size = UDim2.fromOffset(22,22)
     dot.Position = UDim2.fromOffset(24,19)
     dot.BackgroundColor3 = CYAN
@@ -1053,9 +1318,11 @@ local function CreateMarker()
     dot.Parent = frame
 
     Corner(dot,20)
+
     local stroke = Stroke(dot,WHITE,1)
 
     local distance = NewLabel(frame,"0 studs",10,WHITE)
+
     distance.Size = UDim2.fromOffset(90,16)
     distance.Position = UDim2.fromOffset(-10,43)
     distance.ZIndex = 7
@@ -1097,7 +1364,10 @@ local HudUpdateTimer = 0
 
 local function RestorePlayerCamera()
     local camera = workspace.CurrentCamera
-    if not camera then return end
+
+    if not camera then
+        return
+    end
 
     camera.CameraType = SavedCameraType or Enum.CameraType.Custom
 
@@ -1116,7 +1386,9 @@ local function RestorePlayerCamera()
 end
 
 local function StopSpectating()
-    if not Spectating then return end
+    if not Spectating then
+        return
+    end
 
     Spectating = false
     OrbitDragging = false
@@ -1136,7 +1408,9 @@ local function StopSpectating()
 end
 
 local function RequestTargetStreaming(position)
-    if not position then return end
+    if not position then
+        return
+    end
 
     task.spawn(function()
         pcall(function()
@@ -1146,17 +1420,27 @@ local function RequestTargetStreaming(position)
 end
 
 local function StartSpectating(object)
-    if not object or not object.Parent then return end
+    if not object or not object.Parent then
+        return
+    end
 
     local position = GetEntityPosition(object)
-    if not position then return end
+
+    if not position then
+        return
+    end
 
     local camera = workspace.CurrentCamera
-    if not camera then return end
 
-    SavedCameraSubject = camera.CameraSubject
-    SavedCameraType = camera.CameraType
-    SavedCameraCFrame = camera.CFrame
+    if not camera then
+        return
+    end
+
+    if not Spectating then
+        SavedCameraSubject = camera.CameraSubject
+        SavedCameraType = camera.CameraType
+        SavedCameraCFrame = camera.CFrame
+    end
 
     SpectatedEntity = object
     Spectating = true
@@ -1188,12 +1472,19 @@ StopSpectateButton.Activated:Connect(StopSpectating)
 --========================================================
 
 UserInputService.InputBegan:Connect(function(input,processed)
-    if not Spectating or processed then return end
+    if not Spectating or processed then
+        return
+    end
 
-    local isMouse = input.UserInputType == Enum.UserInputType.MouseButton1
-    local isTouch = input.UserInputType == Enum.UserInputType.Touch
+    local isMouse =
+        input.UserInputType == Enum.UserInputType.MouseButton1
 
-    if not (isMouse or isTouch) then return end
+    local isTouch =
+        input.UserInputType == Enum.UserInputType.Touch
+
+    if not (isMouse or isTouch) then
+        return
+    end
 
     local pos = input.Position
     local guiObjects = PlayerGui:GetGuiObjectsAtPosition(pos.X,pos.Y)
@@ -1213,7 +1504,9 @@ UserInputService.InputBegan:Connect(function(input,processed)
 end)
 
 UserInputService.InputChanged:Connect(function(input)
-    if not Spectating then return end
+    if not Spectating then
+        return
+    end
 
     if input.UserInputType == Enum.UserInputType.MouseWheel then
         OrbitDistance = math.clamp(
@@ -1221,12 +1514,16 @@ UserInputService.InputChanged:Connect(function(input)
             MIN_ORBIT_DISTANCE,
             MAX_ORBIT_DISTANCE
         )
+
         return
     end
 
-    if not OrbitDragging or not OrbitLastPosition then return end
+    if not OrbitDragging or not OrbitLastPosition then
+        return
+    end
 
-    if OrbitTouchInput and input ~= OrbitTouchInput
+    if OrbitTouchInput
+        and input ~= OrbitTouchInput
         and input.UserInputType ~= Enum.UserInputType.Touch then
         return
     end
@@ -1267,7 +1564,9 @@ end)
 --========================================================
 
 SpectateRenderConnection = RunService.RenderStepped:Connect(function(dt)
-    if not Spectating then return end
+    if not Spectating then
+        return
+    end
 
     local object = SpectatedEntity
 
@@ -1309,6 +1608,7 @@ SpectateRenderConnection = RunService.RenderStepped:Connect(function(dt)
         + Vector3.new(0,OrbitHeight,0)
 
     camera.CameraType = Enum.CameraType.Scriptable
+
     camera.CFrame = CFrame.lookAt(
         cameraPosition,
         position+Vector3.new(0,2,0)
@@ -1320,7 +1620,9 @@ SpectateRenderConnection = RunService.RenderStepped:Connect(function(dt)
 
     if HudUpdateTimer >= 0.2 then
         HudUpdateTimer = 0
+
         SpectateName.Text = "TARGET: "..object.Name
+
         SpectateDistance.Text = string.format(
             "CAM DIST: %.0f STUDS",
             OrbitDistance
@@ -1329,31 +1631,75 @@ SpectateRenderConnection = RunService.RenderStepped:Connect(function(dt)
 end)
 
 --========================================================
--- ENTITY LIST ROW
+-- ENTITY LIST ROW - VIEW BUTTON FIX
 --========================================================
 
 local function CreateListRow(object)
     local frame = Instance.new("Frame")
-    frame.Size = UDim2.new(1,-4,0,29)
+
+    frame.Name = "EntityRow"
+    frame.Size = UDim2.new(1,-4,0,34)
     frame.BackgroundColor3 = PANEL_LIGHT
     frame.BorderSizePixel = 0
+    frame.ClipsDescendants = false
+    frame.ZIndex = 11
     frame.Parent = EntityList
 
     Corner(frame,6)
 
-    local label = NewLabel(frame,"",10,WHITE)
-    label.Size = UDim2.new(1,-62,1,0)
+    -- ENTITY NAME
+    local label = NewLabel(
+        frame,
+        "",
+        10,
+        WHITE,
+        Enum.Font.GothamBold
+    )
+
+    label.Name = "EntityName"
+    label.Size = UDim2.new(1,-72,1,0)
     label.Position = UDim2.fromOffset(5,0)
     label.TextXAlignment = Enum.TextXAlignment.Left
     label.TextTruncate = Enum.TextTruncate.AtEnd
+    label.ZIndex = 12
 
-    local viewButton = NewButton(frame,"VIEW",UDim2.fromOffset(48,23))
-    viewButton.Position = UDim2.new(1,-53,0.5,-11)
-    viewButton.TextSize = 9
+    -- VIEW BUTTON
+    local viewButton = NewButton(
+        frame,
+        "VIEW",
+        UDim2.fromOffset(58,28)
+    )
+
+    viewButton.Name = "ViewButton"
+    viewButton.AnchorPoint = Vector2.new(1,0.5)
+    viewButton.Position = UDim2.new(1,-4,0.5,0)
+    viewButton.Size = UDim2.fromOffset(58,28)
+
+    viewButton.Text = "VIEW"
+    viewButton.TextSize = 10
     viewButton.TextColor3 = CYAN
+    viewButton.BackgroundColor3 = Color3.fromRGB(0,65,85)
+
+    viewButton.BackgroundTransparency = 0
+    viewButton.TextTransparency = 0
+    viewButton.Visible = true
+    viewButton.Active = true
+    viewButton.Selectable = true
+    viewButton.AutoButtonColor = true
+    viewButton.ZIndex = 15
+
+    -- Garante que os elementos visuais internos
+    -- também fiquem na camada correta.
+    for _,child in ipairs(viewButton:GetChildren()) do
+        if child:IsA("UICorner") or child:IsA("UIStroke") then
+            child.Enabled = true
+        end
+    end
 
     viewButton.Activated:Connect(function()
-        StartSpectating(object)
+        if object and object.Parent then
+            StartSpectating(object)
+        end
     end)
 
     return {
@@ -1418,6 +1764,7 @@ local function RegisterObject(object,notify)
         if EntityCache[object] then
             RemoveEntity(object)
         end
+
         return
     end
 
@@ -1435,7 +1782,9 @@ local function RegisterObject(object,notify)
         NewEntityAlert()
     end
 
-    NameConnections[object] = object:GetPropertyChangedSignal("Name"):Connect(function()
+    NameConnections[object] =
+        object:GetPropertyChangedSignal("Name"):Connect(function()
+
         if not object.Parent then
             RemoveEntity(object)
             return
@@ -1493,7 +1842,9 @@ RefreshRoom()
 local updateConnection
 
 updateConnection = RunService.Heartbeat:Connect(function(dt)
-    if not Gui.Parent then return end
+    if not Gui.Parent then
+        return
+    end
 
     fpsTimer += dt
     fpsFrames += 1
@@ -1508,9 +1859,12 @@ updateConnection = RunService.Heartbeat:Connect(function(dt)
     uiUpdateAccumulator = 0
 
     local character = Player.Character
-    local playerRoot = character and character:FindFirstChild("HumanoidRootPart")
+    local playerRoot = character
+        and character:FindFirstChild("HumanoidRootPart")
 
-    if not playerRoot then return end
+    if not playerRoot then
+        return
+    end
 
     speedTimer += dt
     roomTimer += dt
@@ -1528,7 +1882,9 @@ updateConnection = RunService.Heartbeat:Connect(function(dt)
     end
 
     if fpsTimer >= 0.5 then
-        FPSLabel.Text = tostring(math.floor(fpsFrames/fpsTimer)).." FPS"
+        FPSLabel.Text =
+            tostring(math.floor(fpsFrames/fpsTimer)).." FPS"
+
         fpsTimer = 0
         fpsFrames = 0
     end
@@ -1581,7 +1937,9 @@ updateConnection = RunService.Heartbeat:Connect(function(dt)
             local entityPosition = GetEntityPosition(object)
 
             if entityPosition then
-                local distance = (entityPosition-referencePosition).Magnitude
+                local distance =
+                    (entityPosition-referencePosition).Magnitude
+
                 local speed = LastSpeedUpdate[object] or 0
 
                 if updateSpeed then
@@ -1589,8 +1947,13 @@ updateConnection = RunService.Heartbeat:Connect(function(dt)
                     local previousTime = entity.LastSampleTime
 
                     if previous and previousTime then
-                        local elapsed = math.max(currentTime-previousTime,0.001)
-                        speed = (entityPosition-previous).Magnitude/elapsed
+                        local elapsed = math.max(
+                            currentTime-previousTime,
+                            0.001
+                        )
+
+                        speed =
+                            (entityPosition-previous).Magnitude/elapsed
                     end
 
                     PreviousPositions[object] = entityPosition
@@ -1623,6 +1986,7 @@ updateConnection = RunService.Heartbeat:Connect(function(dt)
 
     TrackLine.Position = UDim2.fromOffset(10,123)
     TrackLine.Size = UDim2.fromOffset(youX-10,3)
+
     YouDot.Position = UDim2.fromOffset(youX,123)
     YouText.Position = UDim2.fromOffset(youX,97)
 
@@ -1657,16 +2021,20 @@ updateConnection = RunService.Heartbeat:Connect(function(dt)
         local lane = ((index-1)%#laneOffsets)+1
         local markerY = 94+laneOffsets[lane]
 
-        marker.Frame.Position = UDim2.fromOffset(markerX-35,markerY)
+        marker.Frame.Position =
+            UDim2.fromOffset(markerX-35,markerY)
+
         marker.Name.Text = entity.Name
         marker.Dot.BackgroundColor3 = color
 
         if normalizedName == "u90" then
             marker.Stroke.Color = WHITE
             marker.Stroke.Thickness = 2
+
         elseif normalizedName == "u60" then
             marker.Stroke.Color = Color3.fromRGB(90,90,90)
             marker.Stroke.Thickness = 1
+
         else
             marker.Stroke.Color = entity.IsNear and CYAN or WHITE
             marker.Stroke.Thickness = entity.IsNear and 2 or 1
@@ -1685,11 +2053,21 @@ updateConnection = RunService.Heartbeat:Connect(function(dt)
             entity.IsNear and " [NEAR]" or ""
         )
 
-        row.Label.TextColor3 = entity.IsNear and CYAN or color
+        row.Label.TextColor3 =
+            entity.IsNear and CYAN or color
+
         row.ViewButton.TextColor3 = color
+
+        -- Reforça visibilidade durante atualizações.
+        row.Frame.Visible = true
+        row.ViewButton.Visible = true
+        row.ViewButton.Active = true
+        row.ViewButton.ZIndex = 15
+
         row.Frame.LayoutOrder = index
     end
 
+    -- REMOVE MARKERS INATIVOS
     for object,marker in pairs(RadarMarkers) do
         if not currentObjects[object] then
             marker.Frame:Destroy()
@@ -1699,6 +2077,7 @@ updateConnection = RunService.Heartbeat:Connect(function(dt)
         end
     end
 
+    -- REMOVE LINHAS INATIVAS
     for object,row in pairs(ListRows) do
         if not currentObjects[object] then
             row.Frame:Destroy()
@@ -1706,6 +2085,7 @@ updateConnection = RunService.Heartbeat:Connect(function(dt)
         end
     end
 
+    -- ATUALIZA SCROLL
     EntityList.CanvasSize = UDim2.fromOffset(
         0,
         EntityLayout.AbsoluteContentSize.Y+8
@@ -1783,5 +2163,7 @@ print(
     .."MINIMIZE ALERT | "
     .."ROOM MODE | "
     .."GLOBAL TELEPORT Y=116 STUDS | "
-    .."SPECTATE DRONE ORBIT | 10HZ TRACKER"
+    .."SPECTATE DRONE ORBIT | "
+    .."VIEW BUTTON FIX | "
+    .."10HZ TRACKER"
 )
