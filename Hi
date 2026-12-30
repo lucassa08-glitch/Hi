@@ -1,12 +1,12 @@
 --========================================================
--- ENTITY TRACKER V36 - REBUILT EDITION
+-- ENTITY TRACKER V37 - ROBLOX ORBIT CAMERA EDITION
 -- MOBILE + PC
 -- DUAL RADAR + LINEAR ZOOM
 -- PLAYER MODE + HIGHEST ROOM MODE
 -- MOBILE HAPTICS + MINIMIZE ALERT
 -- GENERATEDROOMS DETECTION
 -- GLOBAL TELEPORT Y = 116
--- ORBITAL SPECTATE CAMERA
+-- ROBLOX STYLE ORBITAL SPECTATE CAMERA
 -- UNIVERSAL FOLDER / MODEL / PART DETECTION
 -- ENTITY NAME + COLOR FIX
 -- PERFORMANCE UPDATE: 10 HZ
@@ -28,7 +28,7 @@ local PlayerGui = Player:WaitForChild("PlayerGui")
 -- CONFIGURATION
 --========================================================
 
-local VERSION = "V36"
+local VERSION = "V37"
 
 local TELEPORT_GLOBAL_Y = 116
 local PROXIMITY_DISTANCE = 150
@@ -339,8 +339,6 @@ local function GetEntityPosition(object)
         end
     end
 
-    -- Folder e outros containers:
-    -- usa uma BasePart descendente como referência.
     local part = GetFirstPart(object)
 
     if part then
@@ -536,9 +534,11 @@ for _,name in ipairs({
     "EntityTrackerV34",
     "EntityTrackerV35",
     "EntityTrackerV36",
+    "EntityTrackerV37",
     "EntitySpectateHUDV34",
     "EntitySpectateHUDV35",
-    "EntitySpectateHUDV36"
+    "EntitySpectateHUDV36",
+    "EntitySpectateHUDV37"
 }) do
     local old = PlayerGui:FindFirstChild(name)
 
@@ -552,7 +552,7 @@ end
 --========================================================
 
 local Gui = Instance.new("ScreenGui")
-Gui.Name = "EntityTrackerV36"
+Gui.Name = "EntityTrackerV37"
 Gui.ResetOnSpawn = false
 Gui.IgnoreGuiInset = true
 Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -755,7 +755,7 @@ end)
 
 local RestoreButton = NewButton(
     Gui,
-    "ENTITY V36 +",
+    "ENTITY V37 +",
     UDim2.fromOffset(145,46)
 )
 
@@ -779,7 +779,7 @@ end)
 
 RestoreButton.Activated:Connect(function()
     SetMinimized(false)
-    RestoreButton.Text = "ENTITY V36 +"
+    RestoreButton.Text = "ENTITY V37 +"
     RestoreButton.TextColor3 = CYAN
     RestoreButton.BackgroundColor3 = PANEL_LIGHT
 end)
@@ -1204,7 +1204,7 @@ Footer.TextXAlignment = Enum.TextXAlignment.Left
 --========================================================
 
 local SpectateGui = Instance.new("ScreenGui")
-SpectateGui.Name = "EntitySpectateHUDV36"
+SpectateGui.Name = "EntitySpectateHUDV37"
 SpectateGui.ResetOnSpawn = false
 SpectateGui.IgnoreGuiInset = true
 SpectateGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -1226,7 +1226,7 @@ Stroke(DronePanel,CYAN,2)
 
 local DroneTitle = NewLabel(
     DronePanel,
-    "DRONE CAM // V36",
+    "DRONE CAM // V37",
     12,
     CYAN,
     Enum.Font.GothamBlack
@@ -1305,15 +1305,18 @@ local SavedCameraSubject = nil
 local SavedCameraType = nil
 local SavedCameraCFrame = nil
 
+-- V37: ORBITAL CAMERA ANGLES
+-- OrbitAngle = horizontal rotation (yaw)
+-- OrbitPitch = vertical rotation (pitch)
 local OrbitAngle = 0
-local OrbitHeight = 9
+local OrbitPitch = math.rad(12)
 local OrbitDistance = 36
 
 local MIN_ORBIT_DISTANCE = 8
 local MAX_ORBIT_DISTANCE = 180
 
-local MIN_ORBIT_HEIGHT = -35
-local MAX_ORBIT_HEIGHT = 85
+local MIN_ORBIT_PITCH = math.rad(-75)
+local MAX_ORBIT_PITCH = math.rad(75)
 
 local OrbitDragging = false
 local OrbitLastPosition = nil
@@ -1356,6 +1359,7 @@ local function StopSpectating()
 
     Spectating = false
     OrbitDragging = false
+    OrbitLastPosition = nil
     SpectatedEntity = nil
 
     SpectateGui.Enabled = false
@@ -1405,8 +1409,11 @@ local function StartSpectating(object)
     Spectating = true
 
     OrbitAngle = 0
-    OrbitHeight = 9
+    OrbitPitch = math.rad(12)
     OrbitDistance = 36
+
+    OrbitDragging = false
+    OrbitLastPosition = nil
 
     LastStreamPosition = nil
     HudUpdateTimer = 0
@@ -1459,6 +1466,7 @@ UserInputService.InputChanged:Connect(function(input)
         return
     end
 
+    -- Mouse wheel zoom
     if input.UserInputType == Enum.UserInputType.MouseWheel then
         OrbitDistance = math.clamp(
             OrbitDistance - input.Position.Z * 4,
@@ -1477,15 +1485,19 @@ UserInputService.InputChanged:Connect(function(input)
         or input.UserInputType == Enum.UserInputType.Touch then
 
         local delta = input.Position - OrbitLastPosition
-
         OrbitLastPosition = input.Position
 
+        -- Horizontal: camera rotates opposite to the drag.
         OrbitAngle -= delta.X * 0.008
 
-        OrbitHeight = math.clamp(
-            OrbitHeight - delta.Y * 0.16,
-            MIN_ORBIT_HEIGHT,
-            MAX_ORBIT_HEIGHT
+        -- Vertical: spherical pitch, not linear height.
+        -- Dragging upward makes the camera orbit downward.
+        OrbitPitch += delta.Y * 0.008
+
+        OrbitPitch = math.clamp(
+            OrbitPitch,
+            MIN_ORBIT_PITCH,
+            MAX_ORBIT_PITCH
         )
     end
 end)
@@ -1538,25 +1550,38 @@ local SpectateRenderConnection =
         RequestTargetStreaming(position)
     end
 
-    local horizontal = Vector3.new(
-        math.cos(OrbitAngle),
-        0,
-        math.sin(OrbitAngle)
+    --====================================================
+    -- V37 SPHERICAL ORBIT CALCULATION
+    --====================================================
+
+    local horizontalDistance =
+        OrbitDistance * math.cos(OrbitPitch)
+
+    local verticalDistance =
+        OrbitDistance * math.sin(OrbitPitch)
+
+    local cameraOffset = Vector3.new(
+        math.cos(OrbitAngle) * horizontalDistance,
+        verticalDistance,
+        math.sin(OrbitAngle) * horizontalDistance
     )
 
-    local cameraPosition =
-        position
-        + horizontal * OrbitDistance
-        + Vector3.new(0,OrbitHeight,0)
+    local cameraPosition = position + cameraOffset
+
+    local focusPosition = position + Vector3.new(0,2,0)
 
     camera.CameraType = Enum.CameraType.Scriptable
 
     camera.CFrame = CFrame.lookAt(
         cameraPosition,
-        position + Vector3.new(0,2,0)
+        focusPosition
     )
 
-    camera.Focus = CFrame.new(position)
+    camera.Focus = CFrame.new(focusPosition)
+
+    --====================================================
+    -- HUD UPDATE
+    --====================================================
 
     HudUpdateTimer += dt
 
@@ -1746,8 +1771,6 @@ local function RegisterObject(object,notify)
         return
     end
 
-    -- Não exige posição no registro inicial.
-    -- Pastas podem receber suas partes depois.
     if EntityCache[object] then
         EntityCache[object].Name = object.Name
         return
@@ -1799,7 +1822,6 @@ for _,object in ipairs(workspace:GetDescendants()) do
     RegisterObject(object,false)
 end
 
--- Detecta objetos criados depois do início do script.
 local addedConnection =
     workspace.DescendantAdded:Connect(function(object)
 
@@ -1948,7 +1970,6 @@ updateConnection = RunService.Heartbeat:Connect(function(dt)
         if not object.Parent then
             RemoveEntity(object)
         else
-            -- Atualiza o nome real constantemente.
             entity.Name = object.Name
 
             local entityPosition = GetEntityPosition(object)
@@ -1992,7 +2013,6 @@ updateConnection = RunService.Heartbeat:Connect(function(dt)
         end
     end
 
-    -- Mais próximas primeiro.
     table.sort(active,function(a,b)
         return a.Distance < b.Distance
     end)
@@ -2057,13 +2077,11 @@ updateConnection = RunService.Heartbeat:Connect(function(dt)
             markerY
         )
 
-        -- Nome e marcador usam a cor individual.
         marker.Name.Text = entity.Name
         marker.Name.TextColor3 = color
 
         marker.Dot.BackgroundColor3 = color
 
-        -- Estilos especiais.
         if normalizedName == "u90" then
             marker.Stroke.Color = WHITE
             marker.Stroke.Thickness = 2
@@ -2082,8 +2100,6 @@ updateConnection = RunService.Heartbeat:Connect(function(dt)
             entity.Distance
         )
 
-        -- A proximidade é indicada pelo texto [NEAR].
-        -- Não substitui a cor original da entidade.
         row.Label.Text = string.format(
             "%s | %.1f studs/s | %.1f studs%s",
             entity.Name,
@@ -2193,7 +2209,7 @@ end)
 --========================================================
 
 print(
-    "ENTITY TRACKER V36 LOADED | "
+    "ENTITY TRACKER V37 LOADED | "
     .. "UNIVERSAL ENTITY DETECTION | "
     .. "FOLDER / MODEL / PART | "
     .. "ENTITY NAME FIX | "
@@ -2202,7 +2218,7 @@ print(
     .. "DUAL RADAR | "
     .. "LINEAR ZOOM | "
     .. "MOBILE / PC | "
-    .. "ORBITAL SPECTATE | "
+    .. "ROBLOX STYLE ORBIT CAMERA | "
     .. "VIEW BUTTON | "
     .. "10HZ"
 )
