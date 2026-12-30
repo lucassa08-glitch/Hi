@@ -1,5 +1,5 @@
 --========================================================
--- ENTITY TRACKER V35 - VIEW BUTTON FIX
+-- ENTITY TRACKER V35 - UNIVERSAL ENTITY FIX
 -- MOBILE + PC
 -- DUAL RADAR + LINEAR ZOOM
 -- PLAYER MODE + HIGHEST ROOM MODE
@@ -9,6 +9,7 @@
 -- ORBITAL SPECTATE CAMERA
 -- PERFORMANCE UPDATE: 10 HZ
 -- VIEW BUTTON VISIBILITY FIX
+-- UNIVERSAL FOLDER / MODEL / PART DETECTION
 --========================================================
 
 local Players = game:GetService("Players")
@@ -198,6 +199,7 @@ local function GetColor(name)
 
     elseif color == "GREEN_CYAN" then
         local p = (math.sin(clock*4)+1)/2
+
         return Color3.fromRGB(
             0,
             180+math.floor(p*75),
@@ -403,25 +405,43 @@ local function RefreshRoom()
 end
 
 --========================================================
--- ENTITY POSITION
+-- UNIVERSAL ENTITY POSITION
+-- FOLDER + MODEL + PART + OTHER CONTAINERS
 --========================================================
 
 local function GetEntityPosition(object)
-    if not object or not object.Parent then
+    if not object or object == workspace then
         return nil
     end
 
+    if not object.Parent then
+        return nil
+    end
+
+    -- PART
+    if object:IsA("BasePart") then
+        return object.Position
+    end
+
+    -- MODEL
     if object:IsA("Model") then
         local success,result = pcall(function()
             return object:GetPivot().Position
         end)
 
-        if success then
+        if success and result then
             return result
         end
+    end
 
-    elseif object:IsA("BasePart") then
-        return object.Position
+    -- FOLDER OU OUTRO CONTAINER
+    -- Calcula o centro de todas as BaseParts descendentes.
+    local success,result = pcall(function()
+        return GetObjectBounds(object)
+    end)
+
+    if success and result then
+        return result
     end
 
     return nil
@@ -432,18 +452,35 @@ local function GetEntityCFrame(object)
         return nil
     end
 
-    local success,result = pcall(function()
-        if object:IsA("Model") then
+    if object:IsA("BasePart") then
+        return object.CFrame
+    end
+
+    if object:IsA("Model") then
+        local success,result = pcall(function()
             return object:GetPivot()
-        end
+        end)
 
-        if object:IsA("BasePart") then
-            return object.CFrame
+        if success and result then
+            return result
         end
+    end
 
+    -- FOLDER: procura uma peça descendente para obter orientação.
+    local success,result = pcall(function()
         local part = object:FindFirstChildWhichIsA("BasePart",true)
 
-        return part and part.CFrame or nil
+        if part then
+            return part.CFrame
+        end
+
+        local position = GetObjectBounds(object)
+
+        if position then
+            return CFrame.new(position)
+        end
+
+        return nil
     end)
 
     return success and result or nil
@@ -1647,7 +1684,6 @@ local function CreateListRow(object)
 
     Corner(frame,6)
 
-    -- ENTITY NAME
     local label = NewLabel(
         frame,
         "",
@@ -1663,7 +1699,6 @@ local function CreateListRow(object)
     label.TextTruncate = Enum.TextTruncate.AtEnd
     label.ZIndex = 12
 
-    -- VIEW BUTTON
     local viewButton = NewButton(
         frame,
         "VIEW",
@@ -1688,8 +1723,6 @@ local function CreateListRow(object)
     viewButton.AutoButtonColor = true
     viewButton.ZIndex = 15
 
-    -- Garante que os elementos visuais internos
-    -- também fiquem na camada correta.
     for _,child in ipairs(viewButton:GetChildren()) do
         if child:IsA("UICorner") or child:IsA("UIStroke") then
             child.Enabled = true
@@ -1755,16 +1788,31 @@ local function RemoveEntity(object)
     end
 end
 
+--========================================================
+-- UNIVERSAL REGISTER OBJECT
+--========================================================
+
 local function RegisterObject(object,notify)
-    if not (object:IsA("Model") or object:IsA("BasePart")) then
+    if not object or object == workspace then
         return
     end
+
+    -- Não limita mais a Model ou BasePart.
+    -- Folder e outros containers também podem ser entidades.
 
     if not IsEntityName(object.Name) then
         if EntityCache[object] then
             RemoveEntity(object)
         end
 
+        return
+    end
+
+    -- Só registra quando existe posição válida.
+    -- Para Folder, GetEntityPosition procura peças descendentes.
+    local position = GetEntityPosition(object)
+
+    if not position then
         return
     end
 
@@ -1791,10 +1839,16 @@ local function RegisterObject(object,notify)
         end
 
         if IsEntityName(object.Name) then
-            if not EntityCache[object] then
-                RegisterObject(object,true)
+            local newPosition = GetEntityPosition(object)
+
+            if newPosition then
+                if not EntityCache[object] then
+                    RegisterObject(object,true)
+                else
+                    EntityCache[object].Name = object.Name
+                end
             else
-                EntityCache[object].Name = object.Name
+                RemoveEntity(object)
             end
         else
             RemoveEntity(object)
@@ -1969,6 +2023,18 @@ updateConnection = RunService.Heartbeat:Connect(function(dt)
                     Speed=speed,
                     IsNear=distance<=PROXIMITY_DISTANCE
                 })
+            else
+                -- Se o objeto perdeu todas as peças,
+                -- deixa de aparecer até voltar a ter posição.
+                if RadarMarkers[object] then
+                    RadarMarkers[object].Frame:Destroy()
+                    RadarMarkers[object] = nil
+                end
+
+                if ListRows[object] then
+                    ListRows[object].Frame:Destroy()
+                    ListRows[object] = nil
+                end
             end
         end
     end
@@ -2058,7 +2124,6 @@ updateConnection = RunService.Heartbeat:Connect(function(dt)
 
         row.ViewButton.TextColor3 = color
 
-        -- Reforça visibilidade durante atualizações.
         row.Frame.Visible = true
         row.ViewButton.Visible = true
         row.ViewButton.Active = true
@@ -2155,8 +2220,8 @@ end)
 
 print(
     "ENTITY TRACKER V35 FINAL LOADED | "
+    .."UNIVERSAL FOLDER / MODEL / PART DETECTION | "
     .."HIGHEST ROOM DETECTION | "
-    .."UNIVERSAL ROOM SYSTEM | "
     .."DUAL RADAR | "
     .."LINEAR ZOOM | "
     .."MOBILE / PC LAYOUT | "
